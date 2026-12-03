@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2658241883819231"
+     crossorigin="anonymous"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a4a">
+<title>Fathom — the deep-dive trivia game</title>
+<meta name="description" content="Fathom is a daily trivia dive: seven prompts, 25 seconds each. Obvious answers keep you in the shallows. Rare answers sink you to the abyss.">
+<link rel="icon" type="image/x-icon" href="/logo.svg">
+<style>
+:root{--bg:#1e88c8;--card:rgba(6,18,40,.55);--line:rgba(255,255,255,.14);--fg:#eef6ff;--muted:#a9c3dd;--accent:#5fe1ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);transition:background 1.6s ease;color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#sea{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bub{position:absolute;bottom:-20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),rgba(255,255,255,.04) 60%);animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) translateX(var(--dx))}}
+#rays{position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 40px,transparent 40px 120px);mask-image:linear-gradient(#000,transparent 60%);-webkit-mask-image:linear-gradient(#000,transparent 60%);transition:opacity 1.6s}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 16px 40px;min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;gap:14px;flex:1}
+.screen.on{display:flex;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:clamp(44px,13vw,68px);margin:8px 0 0;letter-spacing:.02em;font-weight:800;line-height:1}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);font-size:17px;margin:0;line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+button{font:inherit;border:0;border-radius:14px;padding:15px 18px;font-weight:700;font-size:17px;cursor:pointer;color:#03233b;background:var(--accent);transition:transform .08s,filter .2s}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.1);color:var(--fg);border:1px solid var(--line)}
+button:disabled{filter:grayscale(1) brightness(.7);cursor:default}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.tiers{display:grid;gap:6px;margin-top:8px}
+.tierline{display:flex;align-items:center;gap:10px;font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px;color:#06121f}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px}
+.stats b{display:block;font-size:22px}.stats span{font-size:12px;color:var(--muted)}
+/* play */
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.hud .depth{font-variant-numeric:tabular-nums;font-size:20px}
+.hud small{color:var(--muted);font-weight:600}
+.timer{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--accent);border-radius:99px;transform-origin:left}
+.timer i.low{background:#ff7a7a}
+.prompt{font-size:clamp(23px,6.4vw,30px);font-weight:750;line-height:1.25;margin:6px 0 2px;min-height:2.5em}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;font-size:19px;padding:14px 14px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:var(--fg);outline:none}
+input:focus{border-color:var(--accent)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.msg{min-height:22px;color:var(--muted);font-size:15px}
+.msg.bad{color:#ffb3b3}
+.gauge{position:relative;height:120px;border-left:2px dashed rgba(255,255,255,.2);margin-left:18px}
+.gauge .lbl{position:absolute;left:10px;font-size:11px;color:var(--muted);transform:translateY(-50%)}
+#bell{position:absolute;left:-17px;width:32px;transition:top 1.4s cubic-bezier(.3,1.4,.5,1)}
+.pg{display:flex;gap:5px;justify-content:center}
+.pg i{width:26px;height:6px;border-radius:9px;background:rgba(255,255,255,.15)}
+.pg i.done{background:var(--accent)}.pg i.cur{background:#fff}
+/* reveal */
+.big{font-size:44px;font-weight:800;line-height:1.05}
+.found{font-size:14px;color:var(--muted);margin:4px 0 0}
+.found b{color:var(--fg)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ex span{background:rgba(255,255,255,.1);border:1px solid var(--line);padding:4px 9px;border-radius:99px;font-size:14px}
+/* results */
+.sum{display:grid;gap:8px}
+.sum .it{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.sum .it em{font-style:normal;font-size:20px;line-height:1}
+.sum .it div{flex:1}.sum .it small{color:var(--muted);display:block}
+.emo{font-size:30px;letter-spacing:4px;text-align:center}
+.center{text-align:center}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+footer{margin-top:auto;padding-top:24px;color:var(--muted);font-size:12px;text-align:center}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#06121f;padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="rays"></div>
+<div id="sea"></div>
+<main>
+
+<!-- HOME -->
+<section class="screen on" id="home">
+  <h1>Fath<span>o</span>m</h1>
+  <p class="tag">Seven prompts. 25 seconds each. Obvious answers keep you in the shallows — <b>rare answers sink you to the abyss.</b></p>
+  <div class="card">
+    <b>How to dive</b>
+    <p class="muted" style="margin:6px 0 4px;font-size:15px;line-height:1.45">Type any correct answer to the prompt. The less obvious it is, the more meters you drop. If an answer isn't on the chart, try another before time runs out.</p>
+    <div class="tiers" id="tierlist"></div>
+  </div>
+  <button id="dailyBtn">Start today's dive</button>
+  <button class="ghost" id="practiceBtn">Practice dive (random prompts)</button>
+  <div class="card stats" id="statbox"></div>
+  <footer>A game by Perrin Arthur · <a href="/">perrinarthur.com</a></footer>
+</section>
+
+<!-- PLAY -->
+<section class="screen" id="play">
+  <div class="hud"><small id="modeLbl">Daily dive</small><span class="depth" id="depthLbl">0 m</span></div>
+  <div class="pg" id="pg"></div>
+  <div class="timer"><i id="bar"></i></div>
+  <div class="prompt" id="promptTxt"></div>
+  <form id="f" autocomplete="off">
+    <input id="ans" placeholder="Your answer…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button id="go" type="submit" style="padding:0 18px">Dive</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="card" id="reveal" style="display:none"></div>
+  <div class="gauge" id="gauge">
+    <svg id="bell" viewBox="0 0 40 44" aria-hidden="true">
+      <line x1="20" y1="0" x2="20" y2="8" stroke="#cfe6ff" stroke-width="2"/>
+      <circle cx="20" cy="24" r="15" fill="#f3b33d" stroke="#7a4a00" stroke-width="2"/>
+      <circle cx="20" cy="24" r="7" fill="#9fe8ff" stroke="#7a4a00" stroke-width="2"/>
+      <circle cx="17.5" cy="21.5" r="2" fill="#fff"/>
+      <circle cx="9" cy="17" r="1.4" fill="#7a4a00"/><circle cx="31" cy="17" r="1.4" fill="#7a4a00"/><circle cx="9" cy="31" r="1.4" fill="#7a4a00"/><circle cx="31" cy="31" r="1.4" fill="#7a4a00"/>
+    </svg>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="screen" id="results">
+  <div class="center">
+    <div class="muted" id="resMode">Today's dive</div>
+    <div class="big" id="resDepth">0 m</div>
+    <div style="font-size:20px;font-weight:700;margin-top:4px" id="resRank"></div>
+  </div>
+  <div class="emo" id="resEmo"></div>
+  <div class="row"><button id="shareBtn">Share</button><button class="ghost" id="againBtn">Practice dive</button></div>
+  <div class="card sum" id="resList"></div>
+  <div class="card stats" id="statbox2"></div>
+  <p class="center muted" id="nextDive"></p>
+  <button class="ghost" id="homeBtn">Back to the surface</button>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Tiers =====
+const TIERS=[
+ {name:"Shallows",pts:10,emoji:"🫧",color:"#9fe3ff"},
+ {name:"Reef",pts:30,emoji:"🐠",color:"#5fe0b0"},
+ {name:"Twilight",pts:60,emoji:"🦑",color:"#b9a3ff"},
+ {name:"Midnight",pts:85,emoji:"🐙",color:"#ff9ad5"},
+ {name:"Abyss",pts:100,emoji:"💎",color:"#ffe066"}];
+const MISS={name:"Missed",emoji:"⬛",pts:0};
+const ROUNDS=7, SECONDS=25, M_PER_PT=10;
+
+// ===== Prompts: each tier is "answer=alias|answer|..." from most obvious (0) to rarest (4) =====
+const P=[
+{q:"Name a planet or dwarf planet",t:["earth|mars|jupiter|saturn","venus|mercury|pluto|neptune|uranus","ceres|eris","makemake|haumea","gonggong|quaoar|sedna|orcus"]},
+{q:"Name a U.S. state",t:["california|texas|florida|new york","ohio|georgia|washington|arizona|nevada|colorado|michigan|illinois|alaska|hawaii|oregon|virginia|north carolina|south carolina|pennsylvania|tennessee|louisiana|new jersey|massachusetts","utah|kentucky|alabama|mississippi|missouri|minnesota|wisconsin|indiana|oklahoma|kansas|iowa|arkansas|maryland|connecticut|montana|idaho|maine|new mexico|west virginia","nebraska|vermont|new hampshire|rhode island|delaware|wyoming|south dakota|north dakota",""]},
+{q:"Name an element on the periodic table",t:["oxygen|hydrogen|carbon|gold|iron|helium|nitrogen","silver|copper|sodium|calcium|lead|aluminum=aluminium|zinc|neon|uranium|chlorine|potassium|platinum|mercury|tin|lithium|magnesium|sulfur=sulphur|titanium|nickel|plutonium|argon|silicon|phosphorus|fluorine|cobalt|radon|iodine|krypton|xenon|tungsten|chromium","boron|beryllium|manganese|radium|bromine|arsenic|cesium=caesium|palladium|bismuth|selenium|barium|strontium|cadmium|antimony|gallium|germanium|vanadium|osmium|iridium|thorium|zirconium|polonium|americium|einsteinium|francium|rhodium|molybdenum|scandium|tellurium|indium|tantalum|neodymium","rubidium|ruthenium|niobium|technetium|hafnium|rhenium|thallium|astatine|actinium|protactinium|neptunium|curium|berkelium|californium|fermium|mendelevium|nobelium|lawrencium|lanthanum|cerium|praseodymium|promethium|samarium|europium|gadolinium|terbium|dysprosium|holmium|erbium|thulium|ytterbium|lutetium|yttrium","rutherfordium|dubnium|seaborgium|bohrium|hassium|meitnerium|darmstadtium|roentgenium|copernicium|nihonium|flerovium|moscovium|livermorium|tennessine|oganesson"]},
+{q:"Name a country in Africa",t:["egypt|south africa|nigeria|kenya","morocco|ethiopia|ghana|madagascar|algeria|libya|sudan|somalia|congo=republic of the congo|tanzania|uganda|zimbabwe|rwanda|tunisia","senegal|cameroon|angola|mali|niger|chad|botswana|namibia|zambia|mozambique|ivory coast=cote d'ivoire|liberia|sierra leone|south sudan|eritrea|malawi|democratic republic of the congo=drc=dr congo","gabon|guinea|burkina faso|benin|togo|mauritania|lesotho|eswatini=swaziland|djibouti|gambia|burundi|mauritius|seychelles|central african republic|equatorial guinea|cape verde=cabo verde|guinea-bissau","comoros|sao tome and principe=sao tome"]},
+{q:"Name a dog breed",t:["labrador=lab=labrador retriever|golden retriever|german shepherd|poodle|bulldog|chihuahua|pug|beagle","husky=siberian husky|rottweiler|dachshund|boxer|corgi|shih tzu|yorkie=yorkshire terrier|pit bull=pitbull|great dane|doberman|border collie|french bulldog=frenchie|dalmatian|maltese|pomeranian|cocker spaniel|chow chow|greyhound|saint bernard=st bernard|australian shepherd=aussie|shiba inu|bernese mountain dog|jack russell=jack russell terrier|bloodhound|collie|mastiff","basset hound|schnauzer|newfoundland|akita|samoyed|whippet|weimaraner|vizsla|pointer|bichon frise=bichon|cavalier king charles spaniel=cavalier|havanese|papillon|boston terrier|bull terrier|basenji|shar pei|alaskan malamute=malamute|great pyrenees|irish setter|irish wolfhound|springer spaniel|cane corso|lhasa apso|scottish terrier=scottie|west highland terrier=westie|airedale|pekingese|keeshond|shetland sheepdog=sheltie|rhodesian ridgeback|staffordshire terrier=staffy","afghan hound|borzoi|saluki|leonberger|komondor|puli|kuvasz|briard|bouvier|schipperke|xoloitzcuintli=xolo|chinese crested|affenpinscher|brussels griffon|dandie dinmont|bedlington terrier|norwich terrier|norfolk terrier|cairn terrier|kerry blue terrier|otterhound|plott hound|redbone coonhound|bluetick coonhound|catahoula|tibetan mastiff|anatolian shepherd|belgian malinois=malinois|dogue de bordeaux|portuguese water dog|lagotto romagnolo|spinone|coton de tulear|lowchen|sealyham terrier|skye terrier","azawakh|mudi|stabyhoun|kooikerhondje|cesky terrier|sloughi|bergamasco|thai ridgeback|norwegian lundehund|catalburun|mountain cur|chinook|pumi|hovawart"]},
+{q:"Name a fruit",t:["apple|banana|orange|strawberry|grape|watermelon","pineapple|mango|peach|pear|cherry|blueberry|lemon|lime|kiwi|raspberry|blackberry|plum|cantaloupe|coconut|grapefruit|pomegranate|apricot|avocado|tomato|papaya|nectarine|honeydew|cranberry|fig","tangerine|clementine|guava|passion fruit|dragon fruit|lychee|persimmon|date|starfruit=carambola|gooseberry|elderberry|mulberry|kumquat|plantain|jackfruit|durian|olive|quince|boysenberry|currant|huckleberry|cherimoya|mandarin|blood orange","rambutan|mangosteen|longan|loquat|pawpaw|feijoa|tamarind|ackee|salak=snake fruit|soursop|sapodilla|jabuticaba|pitaya|ugli fruit|yuzu|medlar|cloudberry|lingonberry|physalis=cape gooseberry|tomatillo|kiwano=horned melon|bilberry|breadfruit|marionberry|sugar apple|jujube|calamansi|pomelo","miracle fruit=miracle berry|cupuacu|lucuma|langsat|santol|duku|marang|safou|bael|wood apple|naranjilla|black sapote|mamey sapote=mamey|salmonberry|thimbleberry|akebi|hala fruit"]},
+{q:"Name a musical instrument",t:["piano|guitar|drums=drum|violin","trumpet|flute|saxophone=sax|cello|clarinet|bass|ukulele|harp|trombone|harmonica|banjo|keyboard|organ|tuba|xylophone|accordion|tambourine|french horn|oboe|viola|recorder|triangle|bagpipes=bagpipe|mandolin|cymbals=cymbal","bassoon|piccolo|sitar|marimba|glockenspiel|bongos|congas|timpani|harpsichord|double bass|lute|kazoo|didgeridoo|steel drum=steel pan|synthesizer=synth|euphonium|cornet|maracas|castanets|vibraphone|theremin|cowbell|dulcimer|zither|bugle|ocarina|djembe|tabla|bodhran|sousaphone","koto|shamisen|erhu|balalaika|bouzouki|oud|kalimba|mbira|hurdy-gurdy|celesta|contrabassoon|english horn=cor anglais|flugelhorn|mellophone|shakuhachi|pan flute=panpipes|guzheng|sarangi|santoor|tanpura|veena|charango|handpan=hang drum|cajon|melodica|autoharp|lyre|clavichord|harmonium|concertina","nyckelharpa|kora|gamelan|ondes martenot|serpent|crumhorn|sackbut|rebab|kantele|duduk|zurna|morin khuur|angklung|cimbalom|psaltery|theorbo|ophicleide|glass harmonica|waterphone|daxophone"]},
+{q:"Name a Shakespeare play",t:["romeo and juliet|hamlet|macbeth","othello|king lear|a midsummer night's dream=midsummer night's dream|julius caesar|the tempest|much ado about nothing|twelfth night","the merchant of venice|the taming of the shrew|as you like it|richard iii=richard 3=richard the third|henry v=henry 5=henry the fifth|antony and cleopatra|the comedy of errors|the winter's tale","coriolanus|titus andronicus|measure for measure|all's well that ends well|richard ii=richard 2=richard the second|henry iv=henry 4=henry the fourth|king john|cymbeline|timon of athens|troilus and cressida|the merry wives of windsor|love's labour's lost=loves labors lost|the two gentlemen of verona|pericles|henry vi=henry 6=henry the sixth|henry viii=henry 8=henry the eighth","the two noble kinsmen|edward iii=edward 3"]},
+{q:"Name a sport or event in the Summer Olympics (past or present)",t:["swimming|basketball|gymnastics|track and field=athletics|soccer=football","volleyball|tennis|boxing|diving|wrestling|cycling|rowing|golf|baseball|softball|archery|fencing|judo|weightlifting|surfing|skateboarding|beach volleyball|water polo|sailing|equestrian|table tennis=ping pong|badminton|rugby=rugby sevens|field hockey=hockey|taekwondo|karate|marathon|sprint=100m|relay","triathlon|handball|canoeing=canoe|kayaking=kayak|shooting|artistic swimming=synchronized swimming|trampoline|bmx|sport climbing=climbing|breaking=breakdancing|mountain biking|decathlon|heptathlon|pole vault|javelin|shot put|discus|high jump|long jump|hurdles","modern pentathlon=pentathlon|rhythmic gymnastics|race walking=racewalking|keirin|dressage|show jumping|eventing|omnium|canoe slalom|trap shooting=trap|skeet|madison|steeplechase|hammer throw|triple jump|pommel horse|rings|parallel bars|balance beam|vault|uneven bars|marathon swimming","tug of war|cricket|lacrosse|polo|croquet|jeu de paume|pelota|motorboating|rope climbing|club swinging|live pigeon shooting|plunge for distance|standing high jump|art competitions"]},
+{q:"Name a color",t:["red|blue|green|yellow|purple|orange|black|white|pink","brown|gray=grey|silver|gold|teal|turquoise|navy|maroon|violet|indigo|beige|magenta|cyan|lavender|tan|cream|lime|olive","crimson|scarlet|burgundy|coral|salmon|peach|mint|aqua|ivory|charcoal|khaki|mauve|lilac|fuchsia|plum|rust|mustard|emerald|sapphire|ruby|amber|bronze|copper|taupe|periwinkle|sky blue|royal blue|forest green|hot pink|seafoam|cobalt|chartreuse|cerulean|ochre|sienna|umber|azure|vermilion=vermillion","puce|aubergine|celadon|cerise|carmine|cinnabar|gamboge|viridian|heliotrope|sepia|ecru|fawn|bistre|eggplant|mikado|razzmatazz|celeste|byzantium|amaranth","glaucous|isabelline|xanadu|caput mortuum|coquelicot|zaffre|smalt|falu red|wenge|feldgrau|eburnean|incarnadine|smaragdine"]},
+{q:"Name a vegetable",t:["carrot|broccoli|potato|lettuce|corn|tomato|onion","spinach|celery|cucumber|peas=pea|green beans=green bean|cabbage|cauliflower|bell pepper=pepper|zucchini|asparagus|sweet potato|mushroom|kale|garlic|eggplant=aubergine|beet=beetroot|radish|squash|pumpkin|brussels sprouts=brussel sprouts","artichoke|leek|okra|turnip|parsnip|bok choy|arugula=rocket|shallot|collard greens=collards|swiss chard=chard|endive|fennel|rutabaga=swede|watercress|jicama|scallion=green onion|radicchio|edamame|yam|butternut squash|snap pea|snow pea|bean sprouts|jalapeno|horseradish|ginger","kohlrabi|celeriac|salsify|daikon|taro|cassava=yuca|lotus root|bamboo shoots|fiddleheads=fiddlehead|ramps|sunchoke=jerusalem artichoke|chayote|romanesco|mizuna|tatsoi|purslane|broccolini|broccoli rabe=rapini|cardoon|samphire|burdock|water chestnut|bitter melon|kabocha|nopales=nopal","oca|yacon|skirret|scorzonera|mashua|ulluco|crosne|good king henry|orache|sea kale|celtuce|malanga|chaya|arracacha"]},
+{q:"Name a bone in the human body",t:["skull|femur|rib|spine","tibia|fibula|humerus|radius|ulna|pelvis|jawbone=jaw|mandible|clavicle=collarbone|patella=kneecap|sternum|vertebra=vertebrae|coccyx=tailbone|scapula=shoulder blade","cranium|sacrum|maxilla|phalanges=phalanx|metacarpal|metatarsal|tarsal|carpal|hip bone|ilium|ischium|pubis|stapes=stirrup|incus=anvil|malleus=hammer|hyoid|calcaneus=heel bone|talus|zygomatic=cheekbone","sphenoid|ethmoid|occipital|parietal|temporal|frontal|lacrimal|vomer|nasal bone|palatine|atlas|axis|scaphoid|lunate|navicular|cuboid|cuneiform|sesamoid","trapezium|trapezoid|capitate|hamate|pisiform|triquetrum|inferior nasal concha|xiphoid process|manubrium"]},
+{q:"Name a type of cheese",t:["cheddar|mozzarella|swiss|parmesan|american","brie|gouda|feta|provolone|pepper jack|monterey jack|colby|blue cheese|cream cheese|ricotta|cottage cheese|string cheese|muenster|camembert|goat cheese=chevre|havarti|gruyere|parmigiano reggiano","manchego|gorgonzola|roquefort|stilton|asiago|pecorino romano=romano|pecorino|halloumi|emmental=emmentaler|fontina|burrata|mascarpone|edam|limburger|paneer|queso fresco|cotija|oaxaca|jarlsberg|colby jack|smoked gouda|boursin","taleggio|comte|raclette|reblochon|epoisses|wensleydale|red leicester|double gloucester|caerphilly|cheshire|lancashire|port salut|tilsit|leerdammer|beaufort|munster|stracchino|scamorza|caciocavallo|grana padano|queso blanco|labneh|quark|neufchatel|morbier|appenzeller|saint andre=st andre|humboldt fog|cambozola|danish blue|mimolette","casu marzu|pule|vacherin|mont d'or|stinking bishop|tete de moine|bryndza|oscypek|kashkaval|ossau-iraty|abondance|salers|langres|maroilles|brillat-savarin|bleu d'auvergne|cabrales|idiazabal|mahon|torta del casar|sbrinz"]},
+{q:"Name a bird",t:["eagle|robin|pigeon|crow|owl|parrot|penguin|duck|chicken|hawk","cardinal|blue jay|sparrow|flamingo|ostrich|peacock|hummingbird|swan|goose|turkey|seagull=gull|pelican|woodpecker|falcon|vulture|canary|raven|dove|bald eagle|emu|toucan|finch|parakeet|crane|stork|heron|swallow|blackbird|magpie|kiwi|macaw|cockatoo|condor|quail|pheasant","oriole|kingfisher|egret|ibis|albatross|puffin|osprey|kestrel|starling|wren|chickadee|nuthatch|warbler|mockingbird|roadrunner|loon|cormorant|sandpiper|grouse|partridge|nightingale|lark|thrush|bluebird|goldfinch|cuckoo|kookaburra|cassowary|budgie=budgerigar|lovebird|mallard|tern|petrel|grackle|cowbird|tanager|whippoorwill|meadowlark|killdeer|plover|rhea|harpy eagle|crossbill","shoebill|hoatzin|kakapo|frigatebird|booby|gannet|bittern|spoonbill|avocet|godwit|curlew|dunlin|phalarope|skua|jacana|hornbill|lyrebird|bowerbird|quetzal|motmot|tody|potoo|nightjar|frogmouth|oilbird|hoopoe|bee-eater|roller|shrike|vireo|bobolink|dickcissel|towhee|junco|siskin|redpoll|waxwing|dipper|kinglet|gnatcatcher|takahe|weka|kea|sunbittern|limpkin|anhinga|tinamou|secretary bird|honeyeater|pitta|trogon","kagu|seriema|hammerkop|mesite|turaco|mousebird|wallcreeper|ibisbill|plains-wanderer|sungrebe|finfoot|bristlehead|rockfowl|sugarbird|palmchat|hihi=stitchbird|rifleman|kokako|saddleback|tui|apapane|akiapolaau|elepaio|iiwi"]},
+{q:"Name a letter of the Greek alphabet",t:["alpha|beta|delta|pi|omega|gamma","sigma|theta|lambda|epsilon|mu|phi|zeta|psi|kappa|tau|rho|chi","eta|iota|nu|xi|omicron|upsilon","","digamma|koppa|sampi|san|heta|stigma"]},
+{q:"Name a constellation",t:["orion|big dipper|little dipper","ursa major|ursa minor|cassiopeia|scorpius=scorpio|leo|gemini|taurus|aries|cancer|virgo|libra|sagittarius|capricornus=capricorn|aquarius|pisces|draco|pegasus|andromeda|cygnus|perseus|southern cross=crux","hercules|lyra|aquila|canis major|canis minor|bootes|cepheus|centaurus|auriga|corona borealis|hydra|lepus|ophiuchus|cetus|eridanus|carina|phoenix|corvus|delphinus|monoceros|serpens","camelopardalis|lynx|leo minor|lacerta|vulpecula|sagitta|equuleus|triangulum|columba|crater|fornax|sculptor|dorado|pictor|chamaeleon|apus|musca|ara|indus|pavo|grus|tucana|piscis austrinus|vela|puppis|hydrus|lupus|corona australis|canes venatici|coma berenices|scutum","mensa|antlia|caelum|norma|circinus|pyxis|sextans|microscopium|telescopium|horologium|reticulum|volans|octans|triangulum australe|argo navis|quadrans muralis|noctua|felis|antinous"]},
+{q:"Name a car brand (past or present)",t:["toyota|ford|honda|chevrolet=chevy|bmw|tesla","nissan|mercedes-benz=mercedes|audi|volkswagen=vw|hyundai|kia|jeep|dodge|subaru|mazda|lexus|ferrari|porsche|lamborghini|cadillac|gmc|ram|buick|chrysler|volvo|jaguar|land rover|acura|infiniti|lincoln|mitsubishi|fiat|mini","bugatti|maserati|bentley|rolls-royce|aston martin|alfa romeo|mclaren|pontiac|saturn|hummer|genesis|peugeot|renault|citroen|skoda|seat|suzuki|lotus|rivian|lucid|polestar|scion|oldsmobile|plymouth|mercury|saab|smart|isuzu","koenigsegg|pagani|lancia|opel|vauxhall|dacia|holden|tata|mahindra|byd|geely|nio|xpeng|proton|perodua|lada|alpine|cupra|daewoo|datsun|amc|studebaker|packard|delorean|tvr|morgan|noble|spyker|rimac|maybach|de tomaso|hudson|nash|desoto|edsel|geo","tucker|cord|duesenberg|auburn|pierce-arrow|hispano-suiza|facel vega|bristol|trabant|wartburg|zil|moskvitch|yugo|zastava|bizzarrini|vector|saleen|mosler|panoz|fisker|hennessey|czinger|wiesmann|gumpert|marussia"]},
+{q:"Name a herb or spice",t:["pepper|basil|cinnamon|oregano|garlic|parsley","rosemary|thyme|cilantro|mint|ginger|paprika|cumin|nutmeg|dill|sage|chili powder|turmeric|cloves=clove|vanilla|bay leaf=bay leaves|cayenne|chives|curry powder|allspice|saffron|mustard","cardamom|fennel|tarragon|marjoram|anise|star anise|lemongrass|sumac|fenugreek|caraway|coriander|celery seed|mace|juniper|lavender|chervil|sesame|poppy seed|onion powder|garlic powder|red pepper flakes|smoked paprika|white pepper|black pepper|garam masala|za'atar|five spice|herbes de provence|old bay|italian seasoning|lemon balm|horseradish|wasabi|cassia","asafoetida=hing|ajwain|nigella|grains of paradise|long pepper|sichuan pepper=szechuan pepper|annatto=achiote|epazote|lovage|savory|borage|sorrel|hyssop|galangal|makrut lime=kaffir lime|curry leaves|amchur|kokum|mahleb|sassafras|file powder|shiso=perilla|culantro|rue|angelica|mugwort|woodruff|pandan|berbere|ras el hanout|baharat|dukkah|togarashi|urfa biber|aleppo pepper|pink peppercorn|tonka bean","cubeb|alligator pepper|wattleseed|lemon myrtle|anise myrtle|mountain pepper|kencur|fingerroot|hoja santa|papalo|pipicha|grains of selim|calamus|costmary|zedoary|black lime=loomi|timut pepper|mastic"]},
+{q:"Name a type of tree",t:["oak|pine|maple|palm|apple","birch|willow|cedar|spruce|redwood|elm|ash|cherry|fir|sequoia|magnolia|cypress|dogwood|aspen|poplar|walnut|beech|hickory|sycamore|cottonwood","hemlock|juniper|larch|chestnut|eucalyptus|baobab|banyan|mahogany|teak|alder|hawthorn|linden=basswood|locust|catalpa|ginkgo|holly|yew|olive|fig|pecan|mango|orange|lemon|peach|pear|plum|almond|tulip tree=tulip poplar|sweetgum|black gum|myrtle|acacia|jacaranda|douglas fir|joshua tree|sugar maple|weeping willow|live oak|white oak|red oak","hornbeam|rowan|mountain ash|tamarack|ironwood|buckeye|horse chestnut|osage orange|persimmon|paulownia|tree of heaven=ailanthus|kapok|ceiba|dragon blood tree|bristlecone pine|monkey puzzle|metasequoia=dawn redwood|tupelo|sourwood|serviceberry|hackberry|mulberry|sumac|pawpaw|kentucky coffeetree|yellowwood|boxelder|witch hazel|sandalwood|ebony|rosewood|balsa|lignum vitae|neem|moringa|tamarind|carob|frangipani|royal poinciana=flamboyant|sassafras|cork oak","quiver tree|wollemi pine|bald cypress|pond apple|gumbo limbo|manchineel|pohutukawa|kauri|totara|rimu|huon pine|jarrah|karri|marri|wandoo|boab|meranti|alerce|lenga|coihue|araucaria|mopane|marula|sausage tree|upas"]},
+{q:"Name a fish",t:["salmon|tuna|goldfish|shark|cod|trout|catfish|clownfish","bass|tilapia|swordfish|halibut|mahi mahi=mahi|sardine|anchovy|carp|perch|piranha|betta|guppy|eel|marlin|herring|mackerel|flounder|pike|walleye|snapper|grouper|stingray|pufferfish=puffer|angelfish|barracuda|minnow|koi|sturgeon|haddock|sole","barramundi|bluegill|crappie|sunfish|lionfish|seahorse|sailfish|wahoo|tarpon|bonefish|snook|amberjack|yellowtail|whiting|pollock|hake|monkfish|anglerfish|moray|parrotfish|triggerfish|tetra|molly|platy|swordtail|cichlid|oscar|discus|arowana|gar|bowfin|muskie=muskellunge|lamprey|hagfish|mola|tang|wrasse|goby|blenny|grunion|smelt|shad|mullet|pompano|cobia|skate|manta ray|whale shark|hammerhead|great white","coelacanth|lungfish|bichir|paddlefish|oarfish|opah|ribbonfish|frogfish|stonefish|scorpionfish|wolffish|lumpfish|sculpin|greenling|lingcod|sablefish=black cod|toothfish|orange roughy|hoki|john dory|turbot|brill|plaice|dab|gurnard|weever|garibaldi|tilefish|blobfish|viperfish|dragonfish|hatchetfish|lanternfish|gulper eel|fangtooth|barreleye|mudskipper|archerfish|snakehead|knifefish|elephantnose fish|arapaima|pacu|payara|tigerfish|candiru|loach|pleco|danio|rasbora|gourami|killifish","sarcastic fringehead|hairy frogfish|psychedelic frogfish|handfish|tripod fish|cookiecutter shark|goblin shark|frilled shark|megamouth|chimaera=ghost shark|sixgill|stargazer|flashlight fish|pineconefish|cusk eel|snailfish|batfish|icefish"]},
+{q:"Name a country in Europe",t:["france|germany|italy|spain|england|united kingdom=uk|ireland","portugal|greece|netherlands=holland|belgium|switzerland|austria|sweden|norway|denmark|finland|poland|russia|ukraine|scotland|wales|iceland|turkey","czech republic=czechia|hungary|romania|bulgaria|croatia|serbia|slovakia|slovenia|estonia|latvia|lithuania|belarus|luxembourg|monaco|malta|cyprus|albania|bosnia and herzegovina=bosnia|vatican city=vatican|northern ireland","montenegro|north macedonia=macedonia|moldova|liechtenstein|andorra|san marino|kosovo|georgia|armenia|azerbaijan|kazakhstan",""]},
+{q:"Name a capital city (of any country)",t:["london|paris|washington=washington dc|tokyo|rome|berlin|madrid|beijing|moscow","ottawa|canberra|mexico city|cairo|athens|dublin|amsterdam|brussels|vienna|stockholm|oslo|copenhagen|lisbon|seoul|new delhi|bangkok|buenos aires|lima|havana|jerusalem|baghdad|tehran|kabul|nairobi|warsaw|prague|budapest|helsinki|bern|edinburgh|manila|hanoi|singapore|santiago|bogota|caracas|brasilia|riyadh|islamabad|kyiv=kiev|ankara","reykjavik|bucharest|sofia|belgrade|zagreb|ljubljana|bratislava|tallinn|riga|vilnius|minsk|wellington|jakarta|kuala lumpur|taipei|ulaanbaatar|kathmandu|dhaka|colombo|doha|abu dhabi|muscat|amman|beirut|damascus|addis ababa|accra|abuja|dakar|rabat|tunis|algiers|tripoli|khartoum|kampala|kigali|harare|lusaka|pretoria|cape town|quito|la paz|montevideo|asuncion|panama city|san jose|kingston|nassau|tbilisi|yerevan|baku|valletta|cardiff|belfast|nicosia|tirana|skopje|sarajevo|podgorica|chisinau|astana|tashkent|pyongyang|phnom penh|vientiane|thimphu|male","ouagadougou|bamako|niamey|ndjamena|nouakchott|conakry|freetown|monrovia|yamoussoukro|lome|porto-novo|libreville|brazzaville|kinshasa|bangui|yaounde|luanda|windhoek|gaborone|maseru|maputo|lilongwe|dodoma|mogadishu|djibouti|asmara|juba|antananarivo|port louis|victoria|praia|bissau|banjul|sao tome|bishkek|dushanbe|ashgabat|dili|port moresby|suva|bandar seri begawan|vaduz|andorra la vella|san marino|vatican city|tegucigalpa|managua|san salvador|guatemala city|belmopan|port-au-prince|santo domingo|bridgetown|port of spain|georgetown|paramaribo|sucre","ngerulmud|palikir|funafuti|tarawa|majuro|yaren|nukualofa|basseterre|kingstown|roseau|castries|honiara|port vila|apia|sri jayawardenepura kotte|naypyidaw|moroni|malabo|mbabane|lobamba|saint john's|saint george's"]},
+{q:"Name a breakfast food",t:["eggs=egg|bacon|pancakes=pancake|cereal|toast|waffles=waffle|oatmeal","sausage|french toast|bagel|muffin|yogurt|grits|hash browns|biscuits=biscuit|omelet=omelette|croissant|donut=doughnut|granola|smoothie|fruit|breakfast burrito|scrambled eggs|english muffin|cinnamon roll|ham","eggs benedict|quiche|crepes=crepe|frittata|biscuits and gravy|huevos rancheros|chilaquiles|shakshuka|avocado toast|breakfast sandwich|corned beef hash|scone|danish|pop tarts=pop tart|cream of wheat|porridge|congee|smoked salmon|lox|muesli|acai bowl|parfait|sausage gravy|home fries|kippers|black pudding|full english|beignet|kolache|breakfast tacos","dutch baby|scrapple|goetta|johnnycake|blintz|latke|migas|menemen|dosa|idli|poha|upma|paratha|natto|miso soup|tamagoyaki|youtiao|dim sum|kaya toast|roti canai|nasi lemak|arepa|gallo pinto|mangu|pastel de nata|churros|bircher muesli|bubble and squeak|laverbread|soda bread|potato farl|cachapa|ful medames|baleada","hangtown fry|loco moco|spam musubi|scotch woodcock|kedgeree|crumpet|pikelet|bannock|tattie scone|ackee and saltfish|khachapuri|syrniki|kasha|simit|pain perdu|cretons|chocolatine"]},
+{q:"Name a board game",t:["monopoly|chess|scrabble|checkers|clue=cluedo|candy land|sorry","risk|battleship|connect four=connect 4|trouble|the game of life=life|operation|guess who|mouse trap|catan=settlers of catan|backgammon|chutes and ladders=snakes and ladders|pictionary|trivial pursuit|stratego|othello|go|mancala|parcheesi|jenga","ticket to ride|pandemic|carcassonne|codenames|ludo|dominion|axis and allies|chinese checkers|mastermind|boggle|scattergories|taboo|cranium|hungry hungry hippos|perfection|azul|splendor|wingspan|7 wonders=seven wonders|king of tokyo|betrayal at house on the hill|labyrinth|blokus|qwirkle|rummikub|cribbage|sequence|diplomacy|twilight imperium|gloomhaven|terraforming mars|arkham horror|small world|power grid|agricola|puerto rico","shogi|xiangqi|hnefatafl|nine men's morris|pachisi|senet|royal game of ur=ur|mahjong|fanorona|hex|abalone|tigris and euphrates|el grande|brass|twilight struggle|root|spirit island|scythe|great western trail|concordia|caverna|le havre|tzolkin|through the ages|war of the ring|mage knight|eclipse|dune|cosmic encounter|acquire|careers|stay alive|mall madness|dark tower|fireball island|forbidden island|kingdomino|patchwork|jaipur|hive|santorini|onitama","crokinole|carrom|camelot|arimaa|tablut|alquerque|gomoku|renju|pente|halma|kalah|oware|bao|surakarta|konane|chaturanga|shatranj|tak|tzaar|yinsh|dvonn|zertz|lines of action|twixt|havannah"]},
+{q:"Name a flower",t:["rose|sunflower|tulip|daisy|lily","orchid|daffodil|carnation|lavender|lilac|poppy|violet|hibiscus|marigold|peony|iris|dandelion|hydrangea|chrysanthemum=mum|magnolia|lotus|jasmine|azalea|gardenia|petunia|pansy|geranium|baby's breath|zinnia|begonia|snapdragon","dahlia|camellia|cherry blossom|gerbera|freesia|gladiolus|hyacinth|lily of the valley|morning glory|forget-me-not|bluebell|buttercup|foxglove|honeysuckle|wisteria|bougainvillea|plumeria|bird of paradise|anemone|ranunculus|aster|cosmos|crocus|delphinium|larkspur|lupine|sweet pea|calla lily|amaryllis|poinsettia|black-eyed susan|coneflower=echinacea|primrose|impatiens|verbena|lantana|salvia|heather|edelweiss|trillium|clematis|columbine|oleander|rhododendron","protea|ixora|anthurium|heliconia|alstroemeria|lisianthus|stephanotis|tuberose|ylang-ylang|frangipani|bleeding heart|hellebore|snowdrop|scilla|grape hyacinth=muscari|fritillary|allium|agapanthus|love-in-a-mist|cornflower|scabiosa|astilbe|campanula|coreopsis|gaillardia|liatris|bee balm=monarda|nasturtium|phlox|statice|stock|sweet william|tansy|yarrow|rafflesia=corpse flower|titan arum|passionflower=passion flower|gentian|saxifrage|bloodroot|kangaroo paw|waratah|banksia|gazania|calendula|celosia|lobelia|alyssum","ghost orchid|jade vine|kadupul|middlemist red|chocolate cosmos|parrot's beak|bat flower|dove orchid|monkey orchid|hooker's lips|naked man orchid|hydnora|queen of the night|night-blooming cereus|moonflower"]},
+{q:"Name an animal found in Australia",t:["kangaroo|koala|emu|wombat","platypus|dingo|kookaburra|tasmanian devil|crocodile|wallaby|echidna|cockatoo|great white shark|box jellyfish|funnel-web spider|redback spider|taipan|brown snake|cassowary|possum|sugar glider|frilled lizard|budgie|galah|bilby|quokka|lyrebird","numbat|quoll|bandicoot|wallaroo|tree kangaroo|thorny devil|goanna|bearded dragon|blue-tongued skink=blue tongue lizard|lorikeet=rainbow lorikeet|rosella|magpie|ibis|black swan|dugong|saltwater crocodile|freshwater crocodile|tiger snake|death adder|stonefish|blue-ringed octopus|cane toad|flying fox|potoroo|pademelon|bettong","dunnart|antechinus|phascogale|cuscus|hopping mouse|mulgara|kowari|ningaui|honey possum|marsupial mole|corroboree frog|lace monitor|perentie|shingleback|thylacine=tasmanian tiger|malleefowl|bush stone-curlew|tawny frogmouth|fairywren=fairy wren|willie wagtail|currawong|brolga|jabiru|gouldian finch|leadbeater's possum|mountain pygmy possum|rakali","northern hairy-nosed wombat|bridled nailtail wallaby|gilbert's potoroo|kultarr|ampurta|dibbler|planigale|yellow-footed rock-wallaby|scaly-foot|pig-nosed turtle|irwin's turtle|mary river turtle|night parrot|regent honeyeater|gastric-brooding frog"]},
+{q:"Name an ocean or sea",t:["pacific|atlantic|indian|arctic","southern|mediterranean|caribbean|red sea|dead sea|black sea|caspian|north sea|baltic|arabian|bering|south china sea","adriatic|aegean|irish sea|coral sea|tasman|sargasso|yellow sea|east china sea|sea of japan|ionian|barents|norwegian sea|aral|sea of galilee|salton sea|sea of cortez|philippine sea|andaman|java sea|sea of okhotsk|marmara|sea of azov=azov|white sea|beaufort|labrador sea|greenland sea|weddell|ross sea|tyrrhenian","ligurian|kara|laptev|chukchi|celtic sea|banda|timor|arafura|bismarck|solomon sea|sulu|celebes|flores|molucca|balearic|alboran|levantine|scotia|amundsen|bellingshausen|east siberian|pechora|wadden|salish|sea of crete|seto inland sea|lincoln sea","halmahera|ceram|savu|bali sea|davis sea|cosmonauts sea|lazarev|riiser-larsen|wandel sea|sea of the hebrides|mawson sea|d'urville sea|king haakon vii sea|sibuyan|camotes|bohol sea|visayan sea|samar sea"]},
+{q:"Name a dinosaur (or prehistoric reptile)",t:["tyrannosaurus rex=t rex=trex=tyrannosaurus|triceratops|velociraptor=raptor|stegosaurus","brachiosaurus|pterodactyl|pteranodon|spinosaurus|ankylosaurus|brontosaurus|diplodocus|allosaurus|parasaurolophus|apatosaurus|pachycephalosaurus|dilophosaurus|iguanodon|carnotaurus|giganotosaurus","argentinosaurus|gallimimus|compsognathus|deinonychus|oviraptor|protoceratops|styracosaurus|baryonyx|therizinosaurus|utahraptor|microraptor|archaeopteryx|maiasaura|hadrosaurus|edmontosaurus|corythosaurus|lambeosaurus|plateosaurus|coelophysis|megalosaurus|ceratosaurus|albertosaurus|daspletosaurus|tarbosaurus|mosasaurus|plesiosaurus|kentrosaurus|dreadnoughtus|titanosaurus|mamenchisaurus|camarasaurus|quetzalcoatlus|dimetrodon","amargasaurus|nigersaurus|pachyrhinosaurus|einiosaurus|centrosaurus|chasmosaurus|kosmoceratops|nodosaurus|euoplocephalus|sauropelta|minmi|leaellynasaura|muttaburrasaurus|carcharodontosaurus|acrocanthosaurus|suchomimus|irritator|cryolophosaurus|herrerasaurus|eoraptor|troodon|dromaeosaurus|sinosauropteryx|yutyrannus|guanlong|psittacosaurus|ouranosaurus|tenontosaurus|dryosaurus|hypsilophodon|heterodontosaurus|scelidosaurus|scutellosaurus|massospondylus|patagotitan|sauroposeidon|supersaurus|majungasaurus|abelisaurus|deinocheirus|ornithomimus|struthiomimus|nasutoceratops|stygimoloch|dracorex|tsintaosaurus|shantungosaurus|elasmosaurus|liopleurodon|ichthyosaurus","halszkaraptor|yi qi|epidexipteryx|anchiornis|caihong|ambopteryx|mei long|bajadasaurus|qianzhousaurus|zhuchengtyrannus|bistahieversor|lythronax|teratophoneus|thanatotheristes|gryposaurus|spiclypeus|regaliceratops|mojoceratops|wendiceratops|sinoceratops|borealopelta|zuul|stegouros|ampelosaurus|europasaurus|balaur|tarchia|pinacosaurus|gargoyleosaurus|dracovenator|kulindadromeus|tianyulong|fruitadens"]},
+{q:"Name a pasta shape",t:["spaghetti|penne|macaroni|lasagna=lasagne|fettuccine=fettucine","ravioli|rigatoni|linguine|farfalle=bowtie=bow tie|rotini|ziti|tortellini|angel hair=capellini|shells=conchiglie|elbow=elbows|orzo|gnocchi|fusilli|manicotti|cannelloni|egg noodles","orecchiette|pappardelle|tagliatelle|bucatini|ditalini|cavatappi|campanelle|gemelli|radiatori|rotelle=wagon wheels|vermicelli|stelline|acini di pepe|tortelloni|cavatelli|paccheri|mafaldine=mafalde|anelli|agnolotti|cappelletti|mezze maniche|fregola|spaetzle|perciatelli|trofie|strozzapreti|casarecce","pici|bigoli|corzetti|malloreddus|culurgiones|cappellacci|mezzelune|garganelli|lumache|lumaconi|calamarata|candele|tripolini|reginette|lasagnette|scialatielli|spaghetti alla chitarra=chitarra|tonnarelli|stringozzi|umbricelli|maltagliati|passatelli|pizzoccheri|sagne|strascinati|fileja|busiate|anellini|sedanini|pipe rigate|creste di gallo|gramigna|quadrettini|tagliolini|mostaccioli","su filindeu|lorighittas|cencioni|testaroli|cappelli del prete|zita|ricciutelle|torchio|occhi di lupo|gigli|fiori|strangozzi|ciriole|lagane|sorprese|cascatelli"]},
+{q:"Name a part of a car",t:["wheel|tire=tyre|engine|steering wheel|door|seat|brakes=brake","windshield=windscreen|hood|trunk|bumper|headlight=headlights|mirror|seat belt=seatbelt|horn|battery|radiator|transmission|exhaust|muffler|gas tank=fuel tank|dashboard|tailpipe|spark plug|alternator|axle|clutch|gear shift=shifter|windshield wipers=wipers|taillight|license plate|roof|window|glove box|cup holder|airbag|rearview mirror|sunroof|spoiler|grille=grill|fender|hubcap|rim","carburetor|piston|crankshaft|camshaft|timing belt|fuel injector|oil filter|air filter|catalytic converter|driveshaft|differential|shock absorbers=shocks|struts|brake pads|rotors|calipers|starter|serpentine belt|water pump|thermostat|fuel pump|distributor|ignition coil|turbocharger=turbo|supercharger|intake manifold|exhaust manifold|cylinder head|head gasket|oil pan|odometer|speedometer|tachometer|accelerator=gas pedal|parking brake=emergency brake|hazard lights|defroster|ecu|power steering pump|tie rod|ball joint|cv joint|wheel bearing|leaf spring|coil spring|sway bar|control arm|mud flap|quarter panel|rocker panel|a-pillar","flywheel|torque converter|valve cover|rocker arm|lifter|pushrod|connecting rod|wrist pin|piston rings|oil pump|throttle body|mass airflow sensor=maf sensor|oxygen sensor=o2 sensor|egr valve|pcv valve|idler pulley|tensioner|harmonic balancer|bellhousing|transfer case|u-joint|pinion|ring gear|half shaft|cv boot|strut mount|bushing|panhard rod|trailing arm|wishbone|kingpin|master cylinder|brake booster|abs module|wheel cylinder|brake drum|brake shoes|heater core|blend door|evaporator|condenser|ac compressor|receiver drier|expansion valve|blower motor|cabin air filter|wiper motor|window regulator|door striker|c-pillar|cowl|firewall|subframe|frame rail|crumple zone|intercooler|wastegate","knock sensor|camshaft position sensor|idle air control valve|vacuum modulator|valve body|synchronizer=synchro|dog clutch|limited slip differential|torsen|viscous coupling|watts linkage|de dion tube|torque tube|swirl flap|canister purge valve|charcoal canister|resonator|glow plug|blow-off valve|diesel particulate filter=dpf"]},
+{q:"Name a gemstone",t:["diamond|ruby|emerald|sapphire","amethyst|pearl|opal|topaz|jade|garnet|turquoise|aquamarine|onyx|quartz|amber|peridot|citrine|tanzanite","moonstone|lapis lazuli=lapis|tourmaline|tiger's eye|obsidian|agate|jasper|malachite|morganite|zircon|spinel|alexandrite|bloodstone|rose quartz|carnelian|coral|jet|hematite|labradorite|chalcedony|beryl|iolite|kunzite|fluorite|smoky quartz|rhodochrosite","tsavorite|demantoid|chrysoberyl|chrysoprase|sunstone|sodalite|azurite|chrysocolla|larimar|charoite|sugilite|rhodonite|prehnite|andalusite|kyanite|zoisite|red beryl=bixbite|ammolite|moldavite|padparadscha|paraiba tourmaline=paraiba|rubellite|spessartite|rhodolite|hessonite|sphene=titanite|apatite|danburite|diopside|hiddenite","benitoite|taaffeite|grandidierite|painite|jeremejevite|musgravite|poudretteite|serendibite|kornerupine|sinhalite|euclase|phenakite|hackmanite"]},
+{q:"Name a moon in our solar system",t:["the moon=moon|titan|europa","io|ganymede|callisto|phobos|deimos|enceladus|triton|charon","mimas|rhea|iapetus|dione|tethys|miranda|oberon|titania|ariel|umbriel|hyperion|phoebe|nereid|amalthea","proteus|janus|epimetheus|pandora|prometheus|atlas|pan|thebe|puck|cordelia|ophelia|bianca|cressida|desdemona|juliet|portia|rosalind|belinda|perdita|mab|cupid|caliban|sycorax|nix|hydra|kerberos|styx|dysnomia|hiiaka|namaka|larissa|galatea|despina|thalassa|naiad","daphnis|helene|calypso|telesto|adrastea|metis|elara|himalia|carpo|kale|kallichore|sponde|eukelade|aitne|erinome|isonoe|praxidike|harpalyke|ymir|paaliaq|kiviuq|siarnaq|tarvos|skathi|mundilfari|suttungr|thrymr|bergelmir|narvi|fornjot|margaret|ferdinand|trinculo|stephano|prospero|setebos|francisco|valetudo|halimede|sao|psamathe|neso|vanth|weywot|actaea"]}
+];
+
+// ===== Matching =====
+function norm(s){
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/&/g," and ").replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+    .replace(/^(the|a|an) /,"");
+}
+const squash=s=>s.replace(/ /g,"");
+function variants(k){
+  const v=new Set([k]);
+  if(k.length>3){
+    if(k.endsWith("es"))v.add(k.slice(0,-2));
+    if(k.endsWith("s"))v.add(k.slice(0,-1));
+    if(k.endsWith("ies"))v.add(k.slice(0,-3)+"y");
+    v.add(k+"s");
+  }
+  return v;
+}
+function lev(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];let rowMin=i;
+    for(let j=1;j<=b.length;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(cur[j]<rowMin)rowMin=cur[j];
+    }
+    if(rowMin>max)return max+1;
+    prev=cur;
+  }
+  return prev[b.length];
+}
+const titleCase=s=>s.replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+function buildIndex(p){
+  if(p.idx)return p.idx;
+  const map=new Map(),entries=[];
+  p.t.forEach((str,tier)=>{
+    if(!str)return;
+    str.split("|").forEach(group=>{
+      const names=group.split("=");
+      const id=entries.length;
+      entries.push({display:titleCase(names[0]),tier});
+      names.forEach(n=>{const k=squash(norm(n));if(k&&!map.has(k))map.set(k,id)});
+    });
+  });
+  return p.idx={map,entries,keys:[...map.keys()]};
+}
+function judge(p,input){
+  const ix=buildIndex(p);
+  const raw=squash(norm(input));
+  if(!raw)return null;
+  for(const v of variants(raw)){ if(ix.map.has(v))return ix.entries[ix.map.get(v)]; }
+  if(raw.length<5)return null;
+  const max=raw.length>=9?2:1;let best=null,bd=max+1;
+  for(const k of ix.keys){
+    if(k.length<4)continue;
+    const d=lev(raw,k,max);
+    if(d<bd){bd=d;best=k;if(d===1&&max===1)break;}
+  }
+  return best!==null&&bd<=max?ix.entries[ix.map.get(best)]:null;
+}
+
+// ===== Daily selection =====
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayNumber(k){const [y,m,d]=k.split("-").map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,1))/864e5)+1}
+function pickPrompts(seed){
+  // shuffle in 4-day windows so prompts don't repeat on back-to-back days
+  const r=rng(seed*7919+13),ids=P.map((_,i)=>i);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  return ids.slice(0,ROUNDS);
+}
+function dailyPrompts(k){
+  const n=dayNumber(k),block=Math.floor((n-1)/4),slot=(n-1)%4;
+  const r=rng(block*104729+1),ids=P.map((_,i)=>i);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  // 4 days × 7 = 28 distinct prompts per block (pool has 32)
+  return ids.slice(slot*ROUNDS,slot*ROUNDS+ROUNDS);
+}
+
+// ===== Storage (safe) =====
+const SKEY="fathom-v1";
+function load(){try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(DB))}catch(e){}}
+let DB=load();DB.days=DB.days||{};DB.stats=DB.stats||{played:0,streak:0,maxStreak:0,best:0,last:null};
+
+// ===== UI helpers =====
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo(0,0)}
+const fmt=m=>m.toLocaleString()+" m";
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)}
+const COLORS=[[0,[30,136,200]],[1200,[13,79,138]],[3000,[10,35,80]],[5000,[6,15,42]],[7000,[2,4,10]]];
+function setDepthColor(m){
+  let a=COLORS[0],b=COLORS[COLORS.length-1];
+  for(let i=0;i<COLORS.length-1;i++)if(m>=COLORS[i][0]&&m<=COLORS[i+1][0]){a=COLORS[i];b=COLORS[i+1];break}
+  const t=b[0]===a[0]?0:Math.min(1,(m-a[0])/(b[0]-a[0]));
+  const c=a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*t));
+  const top=c.map(v=>Math.min(255,v+18)),bot=c.map(v=>Math.max(0,v-14));
+  document.body.style.background=`linear-gradient(rgb(${top}),rgb(${bot}))`;
+  $("rays").style.opacity=Math.max(0,1-m/1500);
+}
+function zone(m){return m<200?"Sunlight Zone":m<1000?"Twilight Zone":m<4000?"Midnight Zone":m<6000?"Abyssal Zone":"Hadal Zone"}
+function rank(m){return m>=6000?"Hadal Legend":m>=4500?"Abyss Walker":m>=3000?"Midnight Explorer":m>=1500?"Twilight Swimmer":m>=500?"Reef Diver":"Tide Pooler"}
+function chip(t){return `<span class="chip" style="background:${t.color||"#555"}">${t.emoji} ${t.name}</span>`}
+
+// bubbles
+(function(){const sea=$("sea");for(let i=0;i<16;i++){const b=document.createElement("div");b.className="bub";const s=4+Math.random()*14;
+b.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${8+Math.random()*12}s;animation-delay:${-Math.random()*20}s;--dx:${(Math.random()-.5)*60}px`;sea.appendChild(b)}})();
+
+$("tierlist").innerHTML=TIERS.map(t=>`<div class="tierline">${chip(t)}<span class="muted">+${t.pts*M_PER_PT} m</span></div>`).join("");
+
+function renderStats(el){
+  const s=DB.stats;
+  el.innerHTML=`<div><b>${s.played}</b><span>Dives</span></div><div><b>${s.streak}</b><span>Streak</span></div><div><b>${s.maxStreak}</b><span>Best streak</span></div><div><b>${(s.best||0).toLocaleString()}</b><span>Deepest (m)</span></div>`;
+}
+
+// ===== Game =====
+let G=null,timerId=null;
+function startDaily(){
+  const k=todayKey(),day=DB.days[k];
+  if(day&&day.done){showResults({mode:"daily",key:k,ids:day.ids,answers:day.answers});return}
+  const ids=dailyPrompts(k);
+  G={mode:"daily",key:k,ids,answers:(day&&day.answers)||[],i:(day&&day.answers||[]).length};
+  DB.days[k]={ids,answers:G.answers,done:false};save();
+  $("modeLbl").textContent="Daily dive #"+dayNumber(k);
+  nextRound();show("play");
+}
+function startPractice(){
+  const r=rng(Date.now()%1e9),ids=P.map((_,i)=>i);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  G={mode:"practice",ids:ids.slice(0,ROUNDS),answers:[],i:0};
+  $("modeLbl").textContent="Practice dive";
+  nextRound();show("play");
+}
+const depthOf=ans=>ans.reduce((a,x)=>a+(x.pts||0),0)*M_PER_PT;
+function drawProgress(){
+  $("pg").innerHTML=Array.from({length:ROUNDS},(_,i)=>`<i class="${i<G.i?"done":i===G.i?"cur":""}"></i>`).join("");
+  const m=depthOf(G.answers);$("depthLbl").textContent=fmt(m);setDepthColor(m);
+  const g=$("gauge"),h=g.clientHeight||120;
+  g.querySelectorAll(".lbl").forEach(e=>e.remove());
+  [0,3500,7000].forEach(v=>{const l=document.createElement("div");l.className="lbl";l.style.top=(v/7000*(h-10)+5)+"px";l.textContent=fmt(v);g.appendChild(l)});
+  $("bell").style.top=(Math.min(m,7000)/7000*(h-10)-17)+"px";
+}
+function nextRound(){
+  if(G.i>=ROUNDS){finish();return}
+  const p=P[G.ids[G.i]];
+  $("promptTxt").textContent=p.q;
+  $("reveal").style.display="none";$("f").style.display="flex";
+  $("ans").value="";$("ans").disabled=false;$("go").disabled=false;
+  $("msg").textContent="";$("msg").className="msg";
+  G.tried=new Set();drawProgress();
+  setTimeout(()=>$("ans").focus(),50);
+  G.end=Date.now()+SECONDS*1000;clearInterval(timerId);tick();timerId=setInterval(tick,100);
+}
+function tick(){
+  const left=Math.max(0,G.end-Date.now()),f=left/(SECONDS*1000);
+  const bar=$("bar");bar.style.transform=`scaleX(${f})`;bar.classList.toggle("low",left<6000);
+  if(left<=0){clearInterval(timerId);resolve(null)}
+}
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();if(!G||$("ans").disabled)return;
+  const v=$("ans").value.trim();if(!v)return;
+  const p=P[G.ids[G.i]],hit=judge(p,v);
+  if(hit){clearInterval(timerId);resolve({typed:v,hit});return}
+  const k=squash(norm(v));
+  $("msg").className="msg bad";
+  $("msg").textContent=G.tried.has(k)?"Already tried that one — think deeper!":"Not on the chart — try another!";
+  G.tried.add(k);
+  const inp=$("ans");inp.classList.remove("shake");void inp.offsetWidth;inp.classList.add("shake");inp.select();
+});
+function resolve(res){
+  const p=P[G.ids[G.i]];
+  const rec=res?{a:res.hit.display,tier:res.hit.tier,pts:TIERS[res.hit.tier].pts}:{a:null,tier:-1,pts:0};
+  G.answers.push(rec);G.i++;
+  if(G.mode==="daily"){DB.days[G.key].answers=G.answers;save()}
+  $("ans").disabled=true;$("go").disabled=true;$("f").style.display="none";$("msg").textContent="";
+  // examples: something rarer, and the most common answer
+  const ix=buildIndex(p);
+  const rarer=ix.entries.filter(e=>e.tier>Math.max(rec.tier,1)&&e.display!==rec.a);
+  const pickN=(arr,n)=>arr.slice().sort(()=>Math.random()-.5).slice(0,n);
+  const deep=pickN(rarer.filter(e=>e.tier===Math.max(...rarer.map(x=>x.tier))),2).concat(pickN(rarer,4)).filter((e,i,a)=>a.indexOf(e)===i).slice(0,4);
+  const common=ix.entries.filter(e=>e.tier===0).slice(0,3).map(e=>e.display).join(", ");
+  const t=TIERS[rec.tier];
+  $("reveal").innerHTML=(res?`${chip(t)}<div class="big" style="margin-top:8px">+${fmt(rec.pts*M_PER_PT)}</div><p class="found">You said <b>${esc(rec.a)}</b></p>`
+    :`<span class="chip" style="background:#ff9a9a">⏱ Time's up</span><div class="big" style="margin-top:8px">+0 m</div>`)
+    +(deep.length?`<p class="found" style="margin-top:12px">Deeper finds you could've used:</p><div class="ex">${deep.map(e=>`<span>${TIERS[e.tier].emoji} ${esc(e.display)}</span>`).join("")}</div>`:"")
+    +`<p class="found" style="margin-top:10px">Shallowest answers: ${esc(common)}</p>`
+    +`<button id="contBtn" style="width:100%;margin-top:14px">${G.i>=ROUNDS?"See your dive":"Keep diving ↓"}</button>`;
+  $("reveal").style.display="block";drawProgress();
+  $("contBtn").onclick=nextRound;setTimeout(()=>$("contBtn").focus(),50);
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function finish(){
+  clearInterval(timerId);
+  const m=depthOf(G.answers);
+  if(G.mode==="daily"){
+    const d=DB.days[G.key];d.done=true;
+    const s=DB.stats;s.played++;
+    const y=new Date();y.setDate(y.getDate()-1);
+    s.streak=s.last===todayKey(y)?s.streak+1:1;s.last=G.key;
+    s.maxStreak=Math.max(s.maxStreak,s.streak);s.best=Math.max(s.best||0,m);save();
+  }
+  showResults(G);
+}
+function emojis(ans){return ans.map(a=>a.tier>=0?TIERS[a.tier].emoji:MISS.emoji).join("")}
+function showResults(g){
+  const m=depthOf(g.answers);
+  $("resMode").textContent=g.mode==="daily"?"Daily dive #"+dayNumber(g.key):"Practice dive";
+  $("resDepth").textContent=fmt(m);$("resRank").textContent=rank(m)+" · "+zone(m);
+  $("resEmo").textContent=emojis(g.answers);
+  $("resList").innerHTML=g.answers.map((a,i)=>`<div class="it"><em>${a.tier>=0?TIERS[a.tier].emoji:"⬛"}</em><div>${esc(P[g.ids[i]].q)}<small>${a.a?esc(a.a)+" · "+TIERS[a.tier].name+" · +"+fmt(a.pts*M_PER_PT):"No answer"}</small></div></div>`).join("");
+  renderStats($("statbox2"));
+  $("nextDive").textContent=g.mode==="daily"?"A new dive drops at midnight.":"Practice dives don't count toward your stats.";
+  G=g;setDepthColor(m);show("results");
+}
+$("shareBtn").onclick=async()=>{
+  const m=depthOf(G.answers);
+  const txt=`Fathom ${G.mode==="daily"?"#"+dayNumber(G.key):"(practice)"} — ${fmt(m)} 🌊\n${emojis(G.answers)}\n${rank(m)}\n${location.origin+location.pathname}`;
+  try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(txt);toast("Copied to clipboard!")}catch(e){prompt("Copy your result:",txt)}
+};
+$("dailyBtn").onclick=startDaily;
+$("practiceBtn").onclick=startPractice;
+$("againBtn").onclick=startPractice;
+$("homeBtn").onclick=home;
+function home(){
+  const k=todayKey(),d=DB.days[k];
+  $("dailyBtn").textContent=d&&d.done?"See today's dive ("+fmt(depthOf(d.answers))+")":d&&d.answers&&d.answers.length?"Resume today's dive":"Start today's dive";
+  renderStats($("statbox"));setDepthColor(0);show("home");
+}
+home();
+</script>
+</body>
+</html>

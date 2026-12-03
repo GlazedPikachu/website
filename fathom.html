@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);transition:background 1.6s ease;color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#sea{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#sea,#life{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .bub{position:absolute;bottom:-20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),rgba(255,255,255,.04) 60%);animation:rise linear infinite}
 @keyframes rise{to{transform:translateY(-115vh) translateX(var(--dx))}}
 #rays{position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 40px,transparent 40px 120px);mask-image:linear-gradient(#000,transparent 60%);-webkit-mask-image:linear-gradient(#000,transparent 60%);transition:opacity 1.6s}
@@ -75,11 +75,61 @@ a{color:var(--accent)}
 footer{margin-top:auto;padding-top:24px;color:var(--muted);font-size:12px;text-align:center}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#06121f;padding:10px 16px;border-radius:12px;font-weight:700;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+/* ===== animation layer ===== */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity 2s}
+.flake{position:absolute;top:0;border-radius:50%;background:rgba(220,235,255,.55);animation:fall linear infinite}
+@keyframes fall{from{transform:translate(0,-5vh)}to{transform:translate(var(--dx),105vh)}}
+#sea{transition:opacity 2s}
+.cr{position:absolute;left:0;top:0;will-change:transform}
+.cr.r{animation:swimR linear forwards}.cr.l{animation:swimL linear forwards}
+@keyframes swimR{from{transform:translateX(-300px)}to{transform:translateX(calc(100vw + 40px))}}
+@keyframes swimL{from{transform:translateX(calc(100vw + 40px)) scaleX(-1)}to{transform:translateX(-300px) scaleX(-1)}}
+.cr.up{animation:driftUp linear forwards}
+@keyframes driftUp{from{transform:translate(0,110vh)}to{transform:translate(var(--dx),-40vh)}}
+.bob{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px) rotate(-2deg)}}
+.pulse{animation:jpulse 2.4s ease-in-out infinite;transform-origin:50% 20%}
+@keyframes jpulse{50%{transform:scale(1.12,.86)}}
+.glow{filter:drop-shadow(0 0 6px currentColor) drop-shadow(0 0 14px currentColor)}
+.blink{animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:.15}50%{opacity:1}}
+#descend{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none}
+#descend.on{display:flex}
+#descend .dt{font-weight:800;font-size:22px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;animation:breathe .9s ease-in-out infinite}
+#descend .dm{font-size:15px;color:var(--muted)}
+@keyframes breathe{50%{opacity:.45;transform:translateY(4px)}}
+.streak{position:fixed;width:2px;border-radius:2px;background:linear-gradient(transparent,rgba(255,255,255,.55));z-index:4;pointer-events:none;animation:streak linear forwards}
+@keyframes streak{from{transform:translateY(110vh)}to{transform:translateY(-30vh)}}
+#play.leaving{animation:leave .45s ease forwards}
+@keyframes leave{to{opacity:0;transform:translateY(-40px)}}
+#play.arriving{animation:arrive .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes arrive{from{opacity:0;transform:translateY(60px)}}
+.chip.pop{animation:pop .55s cubic-bezier(.2,1.8,.4,1)}
+@keyframes pop{from{transform:scale(0) rotate(-12deg)}}
+.big.pop{animation:popBig .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popBig{from{transform:scale(.4);opacity:0}}
+#reveal.in{animation:arrive .45s cubic-bezier(.2,1.2,.4,1)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:radial-gradient(circle at 50% 40%,var(--fc,#ffe066) 0,transparent 65%)}
+#flash.go{animation:flash 1s ease-out}
+@keyframes flash{15%{opacity:.55}to{opacity:0}}
+.timer i.low{animation:tpulse .45s ease-in-out infinite alternate}
+@keyframes tpulse{to{opacity:.45}}
+.emo span{display:inline-block;animation:pop .5s cubic-bezier(.2,1.8,.4,1) backwards}
+h1 span{display:inline-block;animation:bobO 3s ease-in-out infinite}
+@keyframes bobO{50%{transform:translateY(-6px)}}
+#bell{animation:bob 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cr,.flake,.streak,.bub{display:none}*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
 <body>
 <div id="rays"></div>
 <div id="sea"></div>
+<div id="life"></div>
+<div id="snow"></div>
+<div id="flash"></div>
+<canvas id="fx"></canvas>
+<div id="descend"><div class="dt">Sinking deeper</div><div class="dm" id="descendM"></div></div>
 <main>
 
 <!-- HOME -->
@@ -283,6 +333,7 @@ function setDepthColor(m){
   const top=c.map(v=>Math.min(255,v+18)),bot=c.map(v=>Math.max(0,v-14));
   document.body.style.background=`linear-gradient(rgb(${top}),rgb(${bot}))`;
   $("rays").style.opacity=Math.max(0,1-m/1500);
+  curDepth=m;$("sea").style.opacity=Math.max(.35,1-m/5000);$("snow").style.opacity=Math.min(1,Math.max(0,(m-700)/2200));
 }
 function zone(m){return m<200?"Sunlight Zone":m<1000?"Twilight Zone":m<4000?"Midnight Zone":m<6000?"Abyssal Zone":"Hadal Zone"}
 function rank(m){return m>=6000?"Hadal Legend":m>=4500?"Abyss Walker":m>=3000?"Midnight Explorer":m>=1500?"Twilight Swimmer":m>=500?"Reef Diver":"Tide Pooler"}
@@ -291,6 +342,94 @@ function chip(t){return `<span class="chip" style="background:${t.color||"#555"}
 // bubbles
 (function(){const sea=$("sea");for(let i=0;i<16;i++){const b=document.createElement("div");b.className="bub";const s=4+Math.random()*14;
 b.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${8+Math.random()*12}s;animation-delay:${-Math.random()*20}s;--dx:${(Math.random()-.5)*60}px`;sea.appendChild(b)}})();
+
+// ===== Animations =====
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let curDepth=0;
+// marine snow (fades in as you go deeper)
+(function(){const s=$("snow");for(let i=0;i<40;i++){const f=document.createElement("div");f.className="flake";const z=1+Math.random()*2.5;
+f.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${14+Math.random()*16}s;animation-delay:${-Math.random()*30}s;--dx:${(Math.random()-.5)*80}px;opacity:${.3+Math.random()*.7}`;s.appendChild(f)}})();
+
+// sea creatures, picked by depth zone
+const fish=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="12" cy="6" rx="10" ry="4.6"/><path d="M3 6 L-5 0 L-3 6 L-5 12Z"/></g>`;
+const CRE={
+ school:{w:170,h:90,dur:[13,19],svg:()=>`<svg width="170" height="90" viewBox="0 0 170 90" fill="currentColor">${fish(10,20)}${fish(40,8,.8)}${fish(52,40)}${fish(85,22,.9)}${fish(20,58,.85)}${fish(110,48)}${fish(130,15,.75)}${fish(70,66,.8)}</svg>`},
+ turtle:{w:90,h:56,dur:[20,26],svg:()=>`<svg width="90" height="56" viewBox="0 0 90 56" fill="currentColor"><path d="M52 34 Q64 50 76 48 Q62 38 54 31Z M52 20 Q64 4 76 6 Q62 16 54 23Z M26 32 Q18 44 12 42 Q18 34 24 29Z M26 22 Q18 12 12 14 Q18 20 24 25Z"/><ellipse cx="40" cy="27" rx="23" ry="15"/><circle cx="68" cy="27" r="6.5"/></svg>`},
+ jelly:{w:60,h:120,dur:[18,26],up:1,svg:()=>`<svg width="60" height="120" viewBox="0 0 60 120" fill="currentColor"><g class="pulse"><path d="M5 35 Q30 -12 55 35 Q42 29 30 36 Q18 29 5 35Z"/><path d="M15 34 q-6 20 3 40 q-6 15 0 30 M30 36 q6 20 -3 40 q6 15 0 30 M45 34 q-6 20 3 40 q-6 15 0 30" fill="none" stroke="currentColor" stroke-width="2"/></g></svg>`},
+ squid:{w:130,h:44,dur:[11,16],svg:()=>`<svg width="130" height="44" viewBox="0 0 130 44" fill="currentColor"><ellipse cx="80" cy="22" rx="32" ry="9"/><path d="M104 22 L124 8 L118 22 L124 36Z"/><path d="M50 18 Q28 8 4 14 M50 22 Q26 22 2 22 M50 26 Q28 36 4 30 M50 20 Q30 14 10 6 M50 24 Q30 30 10 38" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`},
+ whale:{w:270,h:84,dur:[30,40],svg:()=>`<svg width="270" height="84" viewBox="0 0 270 84" fill="currentColor"><path d="M12 42 Q2 26 6 14 L28 34 Q64 18 130 20 L238 22 Q266 26 264 46 Q258 68 228 70 L130 68 Q64 66 28 50 L6 70 Q0 58 12 42Z"/></svg>`},
+ angler:{w:120,h:90,dur:[16,22],svg:c=>`<svg width="120" height="90" viewBox="0 0 120 90"><path d="M22 52 L2 36 L7 52 L2 68Z" fill="#0b1426" stroke="${c}" stroke-opacity=".35"/><path d="M20 52 Q20 22 60 24 Q95 26 100 52 Q95 76 60 78 Q25 78 20 52Z" fill="#0b1426" stroke="${c}" stroke-opacity=".35" stroke-width="1.5"/><path d="M99 46 L93 50 L99 53 L93 57 L99 60" fill="none" stroke="#dfe9ff" stroke-opacity=".6" stroke-width="1.5"/><circle cx="80" cy="42" r="3" fill="#dfe9ff" fill-opacity=".7"/><path d="M70 25 Q84 0 106 9" fill="none" stroke="${c}" stroke-opacity=".5" stroke-width="2"/><g style="color:${c}" class="glow"><circle class="blink" cx="106" cy="11" r="5" fill="currentColor"/></g></svg>`},
+ glints:{w:120,h:70,dur:[22,30],svg:c=>`<svg width="120" height="70" viewBox="0 0 120 70" style="color:${c}" class="glow">${Array.from({length:9},(_,i)=>`<circle class="blink" style="animation-delay:${(i*.37).toFixed(2)}s" cx="${8+Math.random()*104}" cy="${6+Math.random()*58}" r="${1.4+Math.random()*1.8}" fill="currentColor"/>`).join("")}</svg>`}
+};
+const ZONES=[
+ {max:1200,kinds:["school","school","turtle","jelly"],color:"rgba(0,28,60,.32)"},
+ {max:3000,kinds:["jelly","squid","whale","school"],color:"rgba(2,14,34,.45)"},
+ {max:5000,kinds:["angler","jelly","glints","squid"],color:"#7ff7ff",glow:1},
+ {max:1e9,kinds:["angler","glints","glints","jelly"],color:"#9dffcf",glow:1}];
+function spawnCreature(){
+  if(REDUCED||document.hidden)return;
+  const sea=$("life");if(sea.querySelectorAll(".cr").length>=3)return;
+  const z=ZONES.find(z=>curDepth<z.max),kind=z.kinds[Math.floor(Math.random()*z.kinds.length)],c=CRE[kind];
+  const glowCol=["#7ff7ff","#9dffcf","#ff9ad5","#b9a3ff"][Math.floor(Math.random()*4)];
+  const el=document.createElement("div");
+  const dur=c.dur[0]+Math.random()*(c.dur[1]-c.dur[0]);
+  el.innerHTML=`<div class="bob" style="animation-delay:${-Math.random()*3}s">${c.svg(glowCol)}</div>`;
+  if(c.up){el.className="cr up";el.style.left=(5+Math.random()*80)+"%";el.style.setProperty("--dx",((Math.random()-.5)*120)+"px")}
+  else{el.className="cr "+(Math.random()<.5?"r":"l");el.style.top=(12+Math.random()*70)+"%"}
+  el.style.animationDuration=dur+"s";
+  el.style.color=z.glow&&kind==="jelly"?glowCol:z.color;
+  if(z.glow&&kind==="jelly")el.firstChild.classList.add("glow");
+  el.style.opacity=kind==="whale"?.55:z.glow?.9:1;
+  sea.appendChild(el);el.addEventListener("animationend",e=>{if(e.target===el)el.remove()});
+}
+(function loop(){spawnCreature();setTimeout(loop,4000+Math.random()*5000)})();
+setTimeout(spawnCreature,600);
+
+// particle bursts
+const fx=$("fx"),fc=fx.getContext("2d");let parts=[],raf=0;
+function sizeFx(){const d=devicePixelRatio||1;fx.width=innerWidth*d;fx.height=innerHeight*d;fc.setTransform(d,0,0,d,0,0)}
+sizeFx();addEventListener("resize",sizeFx);
+function burst(el,color,n,big){
+  if(REDUCED)return;
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(big?3:1.8)+Math.random()*(big?7:4);
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:.008+Math.random()*.014,r:1.5+Math.random()*(big?4:3),c:Math.random()<.3?"#fff":color,ring:Math.random()<.35})}
+  if(!raf)raf=requestAnimationFrame(fxLoop);
+}
+function fxLoop(){
+  fc.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>p.l>0);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy=p.vy*.96-.06;p.l-=p.d;
+    fc.globalAlpha=Math.max(0,p.l);fc.beginPath();fc.arc(p.x,p.y,p.r,0,7);
+    if(p.ring){fc.strokeStyle=p.c;fc.lineWidth=1.4;fc.stroke()}else{fc.fillStyle=p.c;fc.fill()}}
+  fc.globalAlpha=1;raf=parts.length?requestAnimationFrame(fxLoop):0;
+}
+function flash(color){const f=$("flash");f.style.setProperty("--fc",color);f.classList.remove("go");void f.offsetWidth;f.classList.add("go")}
+
+// number count-up
+function countUp(el,from,to,ms,fmtFn){
+  if(REDUCED||from===to){el.textContent=fmtFn(to);return}
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=fmtFn(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(step)})(t0);
+}
+
+// "sinking" transition between prompts
+function descend(then){
+  if(REDUCED){then();return}
+  const play=$("play");play.classList.add("leaving");
+  $("descendM").textContent=fmt(depthOf(G.answers));
+  setTimeout(()=>$("descend").classList.add("on"),250);
+  for(let i=0;i<26;i++){const s=document.createElement("div");s.className="streak";
+    s.style.cssText=`left:${Math.random()*100}%;height:${30+Math.random()*90}px;opacity:${.3+Math.random()*.6};animation-duration:${.45+Math.random()*.5}s;animation-delay:${Math.random()*.6}s`;
+    document.body.appendChild(s);s.addEventListener("animationend",()=>s.remove())}
+  for(let i=0;i<4;i++)setTimeout(spawnBubbleBurst,i*180);
+  setTimeout(()=>{$("descend").classList.remove("on");play.classList.remove("leaving");play.classList.add("arriving");then();setTimeout(()=>play.classList.remove("arriving"),600)},1250);
+}
+function spawnBubbleBurst(){
+  const sea=$("sea");for(let i=0;i<5;i++){const b=document.createElement("div");b.className="bub";const s=5+Math.random()*12;
+  b.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${1+Math.random()}s;animation-iteration-count:1;--dx:${(Math.random()-.5)*40}px`;
+  sea.appendChild(b);b.addEventListener("animationend",()=>b.remove())}
+}
 
 $("tierlist").innerHTML=TIERS.map(t=>`<div class="tierline">${chip(t)}<span class="muted">+${t.pts*M_PER_PT} m</span></div>`).join("");
 
@@ -305,7 +444,7 @@ function startDaily(){
   const k=todayKey(),day=DB.days[k];
   if(day&&day.done){showResults({mode:"daily",key:k,ids:day.ids,answers:day.answers});return}
   const ids=dailyPrompts(k);
-  G={mode:"daily",key:k,ids,answers:(day&&day.answers)||[],i:(day&&day.answers||[]).length};
+  G={mode:"daily",key:k,ids,answers:(day&&day.answers)||[],i:(day&&day.answers||[]).length};G.shown=0;
   DB.days[k]={ids,answers:G.answers,done:false};save();
   $("modeLbl").textContent="Daily dive #"+dayNumber(k);
   nextRound();show("play");
@@ -320,7 +459,7 @@ function startPractice(){
 const depthOf=ans=>ans.reduce((a,x)=>a+(x.pts||0),0)*M_PER_PT;
 function drawProgress(){
   $("pg").innerHTML=Array.from({length:ROUNDS},(_,i)=>`<i class="${i<G.i?"done":i===G.i?"cur":""}"></i>`).join("");
-  const m=depthOf(G.answers);$("depthLbl").textContent=fmt(m);setDepthColor(m);
+  const m=depthOf(G.answers),prev=G.shown||0;G.shown=m;countUp($("depthLbl"),prev,m,1100,fmt);setDepthColor(m);
   const g=$("gauge"),h=g.clientHeight||120;
   g.querySelectorAll(".lbl").forEach(e=>e.remove());
   [0,3500,7000].forEach(v=>{const l=document.createElement("div");l.className="lbl";l.style.top=(v/7000*(h-10)+5)+"px";l.textContent=fmt(v);g.appendChild(l)});
@@ -366,13 +505,18 @@ function resolve(res){
   const deep=pickN(rarer.filter(e=>e.tier===Math.max(...rarer.map(x=>x.tier))),2).concat(pickN(rarer,4)).filter((e,i,a)=>a.indexOf(e)===i).slice(0,4);
   const common=ix.entries.filter(e=>e.tier===0).slice(0,3).map(e=>e.display).join(", ");
   const t=TIERS[rec.tier];
-  $("reveal").innerHTML=(res?`${chip(t)}<div class="big" style="margin-top:8px">+${fmt(rec.pts*M_PER_PT)}</div><p class="found">You said <b>${esc(rec.a)}</b></p>`
+  $("reveal").innerHTML=(res?`${chip(t)}<div class="big pop" id="gain" style="margin-top:8px">+0 m</div><p class="found">You said <b>${esc(rec.a)}</b></p>`
     :`<span class="chip" style="background:#ff9a9a">⏱ Time's up</span><div class="big" style="margin-top:8px">+0 m</div>`)
     +(deep.length?`<p class="found" style="margin-top:12px">Deeper finds you could've used:</p><div class="ex">${deep.map(e=>`<span>${TIERS[e.tier].emoji} ${esc(e.display)}</span>`).join("")}</div>`:"")
     +`<p class="found" style="margin-top:10px">Shallowest answers: ${esc(common)}</p>`
     +`<button id="contBtn" style="width:100%;margin-top:14px">${G.i>=ROUNDS?"See your dive":"Keep diving ↓"}</button>`;
-  $("reveal").style.display="block";drawProgress();
-  $("contBtn").onclick=nextRound;setTimeout(()=>$("contBtn").focus(),50);
+  const rv=$("reveal");rv.style.display="block";rv.classList.remove("in");void rv.offsetWidth;rv.classList.add("in");drawProgress();
+  const ch=rv.querySelector(".chip");ch.classList.add("pop");
+  if(res){
+    countUp($("gain"),0,rec.pts*M_PER_PT,900,v=>"+"+fmt(v));
+    setTimeout(()=>{burst(ch,t.color,18+rec.tier*14,rec.tier>=3);if(rec.tier>=3)flash(t.color);if(rec.tier===4)setTimeout(()=>burst(ch,"#fff6b0",40,true),250)},120);
+  }else{rv.classList.add("shake")}
+  $("contBtn").onclick=()=>{$("contBtn").disabled=true;G.i>=ROUNDS?nextRound():descend(nextRound)};setTimeout(()=>$("contBtn").focus(),50);
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function finish(){
@@ -391,8 +535,9 @@ function emojis(ans){return ans.map(a=>a.tier>=0?TIERS[a.tier].emoji:MISS.emoji)
 function showResults(g){
   const m=depthOf(g.answers);
   $("resMode").textContent=g.mode==="daily"?"Daily dive #"+dayNumber(g.key):"Practice dive";
-  $("resDepth").textContent=fmt(m);$("resRank").textContent=rank(m)+" · "+zone(m);
-  $("resEmo").textContent=emojis(g.answers);
+  countUp($("resDepth"),0,m,1600,fmt);$("resRank").textContent=rank(m)+" · "+zone(m);
+  $("resEmo").innerHTML=g.answers.map(a=>a.tier>=0?TIERS[a.tier].emoji:MISS.emoji).map((e,i)=>`<span style="animation-delay:${.25+i*.18}s">${e}</span>`).join("");
+  setTimeout(()=>burst($("resDepth"),"#5fe1ff",50,true),1500);
   $("resList").innerHTML=g.answers.map((a,i)=>`<div class="it"><em>${a.tier>=0?TIERS[a.tier].emoji:"⬛"}</em><div>${esc(P[g.ids[i]].q)}<small>${a.a?esc(a.a)+" · "+TIERS[a.tier].name+" · +"+fmt(a.pts*M_PER_PT):"No answer"}</small></div></div>`).join("");
   renderStats($("statbox2"));
   $("nextDive").textContent=g.mode==="daily"?"A new dive drops at midnight.":"Practice dives don't count toward your stats.";
